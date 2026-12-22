@@ -43,11 +43,13 @@ class Workspace:
     def __init__(self, key, db=ROOT / "data" / "memory.db"):
         self.key = key
         self.db = db
-        db.parent.mkdir(exist_ok=True, parents=True)
-        with closing(sqlite3.connect(db)) as con, con:
-            con.execute("CREATE TABLE IF NOT EXISTS memory (id TEXT PRIMARY KEY, notes TEXT)")
-            row = con.execute("SELECT notes FROM memory WHERE id=?", (key,)).fetchone()
-        self.notes = row[0] if row else ""
+        self.notes = ""
+        if key is not None:
+            db.parent.mkdir(exist_ok=True, parents=True)
+            with closing(sqlite3.connect(db)) as con, con:
+                con.execute("CREATE TABLE IF NOT EXISTS memory (id TEXT PRIMARY KEY, notes TEXT)")
+                row = con.execute("SELECT notes FROM memory WHERE id=?", (key,)).fetchone()
+            self.notes = row[0] if row else ""
         self.files = {p: (DEMO / p).read_text(encoding="utf8") for p in FILES}
         self.result = ""
         self.edited = False

@@ -16,7 +16,7 @@ def estimate(value):
     return (len(raw) + 2) // 3
 
 
-async def complete(messages):
+async def complete(messages, tools=TOOLS):
     key = os.getenv("OPENAI_API_KEY")
     if not key:
         raise ValueError("Thiếu OPENAI_API_KEY. Điền .env rồi khởi động lại server.")
@@ -24,8 +24,8 @@ async def complete(messages):
         response = await client.post(
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": f"Bearer {key}"},
-            json={"model": MODEL, "messages": messages, "tools": TOOLS,
-                  "parallel_tool_calls": False, "max_completion_tokens": 900})
+            json={"model": MODEL, "messages": messages, "max_completion_tokens": 900,
+                  **({"tools": tools, "parallel_tool_calls": False} if tools else {})})
         if response.is_error:
             raise ValueError(f"OpenAI HTTP {response.status_code}. Kiểm tra API key, model và hạn mức.")
         data = response.json()
@@ -36,8 +36,9 @@ async def complete(messages):
 
 
 class Agent:
-    def __init__(self, workspace):
+    def __init__(self, workspace, tools=TOOLS):
         self.ws = workspace
+        self.tools = tools
         self.groups = []
         self.first = self.task = self.summary = ""
         self.stats = dict(calls=0, tools=0, tokens=0, compact=0, seconds=0)
@@ -56,7 +57,7 @@ class Agent:
             msg for group in self.groups for msg in group]
 
     def size(self):
-        return estimate([TOOLS, self.messages()])
+        return estimate([self.tools, self.messages()])
 
     def assemble(self):
         before = self.size()
@@ -101,10 +102,10 @@ class Agent:
     def snapshot(self):
         return dict(stats=self.stats, points=self.points, events=self.events,
                     files=self.ws.files, notes=self.ws.notes, result=self.ws.result,
-                    used=self.size(), messages=self.messages(), schemas=TOOLS,
+                    used=self.size(), messages=self.messages(), schemas=self.tools,
                     model=MODEL, ready=bool(os.getenv("OPENAI_API_KEY")))
 
-    async def run(self, prompt, emit, llm=complete):
+    async def run(self, prompt, emit, llm=None):
         self.task = prompt
         self.first = self.first or prompt
         self.groups.append([{"role": "user", "content": prompt}])
@@ -118,7 +119,7 @@ class Agent:
                 if self.size() > self.limit:
                     raise ValueError("Vượt ngân sách context. Tăng giới hạn hoặc bật nén rồi gửi lại.")
                 self.stats["calls"] += 1
-                answer, tokens = await llm(self.messages())
+                answer, tokens = await llm(self.messages()) if llm else await complete(self.messages(), self.tools)
                 self.stats["tokens"] += tokens
                 calls = answer.get("tool_calls")
                 message = dict(role="assistant", content=answer.get("content"))
@@ -131,6 +132,8 @@ class Agent:
                 for call in calls:
                     f = call["function"]
                     try:
+                        if not any(t["function"]["name"] == f["name"] for t in self.tools):
+                            raise ValueError("Tool không được cấp quyền")
                         args = json.loads(f["arguments"])
                         result = self.ws.execute(f["name"], args)
                     except (KeyError, ValueError, SyntaxError, TypeError, AttributeError):

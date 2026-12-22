@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
+import Compare from './Compare'
 import {AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 import {Layers, Plus, FolderOpen, FileCode2, FileText, Database, Trash2, Bot, Terminal, Gauge, ArrowUp, ArrowUpRight, Bug, Brain, Minimize2, Activity, Clock3, Wrench, Cpu, ChevronDown, Settings2, Check, CircleAlert, X} from 'lucide-react'
 
@@ -99,6 +100,7 @@ function Inspector({data,mode,limit,setMode,setLimit}) {
   </aside>
 }
 function App(){
+  const [compare,showCompare]=useState(false)
   const [data,update]=useState(), [offline,disconnect]=useState(false)
   const [mode,setMode]=useState('compact'), [limit,setLimit]=useState(4000)
   const ws=useRef()
@@ -119,9 +121,11 @@ function App(){
   return <>
     <header><div className="brand"><Layers size={22}/></div>Harness <span className="muted font-normal">Playground</span>
       <span className="model ml-auto"><i className={data.ready?'online':''}/>{data.model}</span>
+      <button className="violet" disabled={data.busy} onClick={()=>showCompare(!compare)}>{compare?'Hội thoại':'Dual Context'}</button>
       <button disabled={data.busy} onClick={()=>send({action:'reset'})}><Plus/>Phiên mới</button>
     </header>
-    <div className="layout"><Project {...{data,send}}/><Chat {...{data,send}}/><Inspector {...{data,mode,setMode,limit,setLimit}}/></div>
+    {compare && <Compare {...{data,send,mode,setMode,limit,setLimit}} back={()=>showCompare(false)}/>}
+    <div className="layout" style={{display:compare?'none':undefined}}><Project {...{data,send}}/><Chat {...{data,send}}/><Inspector {...{data,mode,setMode,limit,setLimit}}/></div>
   </>
 }
 createRoot(document.querySelector('#root')).render(<App/>)

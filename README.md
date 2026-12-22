@@ -29,6 +29,14 @@ Mở [dashboard](http://127.0.0.1:8000), chọn tác vụ rồi nhấn Enter. L�
 3. **So sánh** — Tạo phiên mới cho mỗi chế độ, giữ cùng model, bộ nhớ, ngân sách và câu hỏi. Ghi số token API, thời gian, số lần gọi, kết quả test và khả năng nhớ yêu cầu đầu tiên trước khi đổi phiên. Lặp lại để thấy biến động giữa các lần chạy. Chế độ không xử lý có thể dừng sớm khi đầy context.
 4. **Memory** — Gửi “Ghi nhớ qua phiên”, đợi thông tin xuất hiện ở cột trái. Tạo phiên mới rồi hỏi “Dự án dùng công nghệ gì và quy tắc đặt tên nào?”. Xóa ghi nhớ bằng biểu tượng thùng rác và tạo phiên mới để đối chứng.
 
+## Demo Dual Context trong 2 phút
+
+1. Mở **Dual Context** trên thanh đầu trang. Giữ giới hạn 4.000 token và chọn **Chạy so sánh**. Mỗi lần nhấn sẽ chạy hai lượt OpenAI liên tiếp, có tính phí theo usage. Cả hai dùng cùng model, bài sửa lỗi phép cộng và bản sao mới của dự án. Bản nháp và bộ nhớ của hội thoại riêng được giữ nguyên.
+2. Mở **Main Context** bên Single. Main tự gọi tool nên thấy mã nguồn, log lỗi và kết quả kiểm thử. Ở Dual, Main lập kế hoạch rồi giao cho Worker có lịch sử riêng. Mở **Worker Context** để xem các tool và đối chiếu với **Main Context**. Chỉ báo cáo văn bản của Worker (tối đa 700 ký tự) được chuyển về Main, không chuyển chuỗi gọi tool.
+3. So sánh context Main lớn nhất (ước tính đầu vào sau xử lý, gồm schema tool) với tổng token API thực tế (đầu vào và đầu ra của mọi lượt gọi). Main có thể cần ít chỗ hơn nhưng tổng token vẫn tăng do Worker và bước tổng hợp. Không suy ra chi phí từ kích thước context.
+4. Chạy lại vài lần. Tỷ lệ hoàn thành tính theo từng chế độ, chiến lược và giới hạn kể từ khi mở phiên. Một lần hoàn thành cần sửa file và chạy đạt cả bốn test sau sửa. Dừng do hết ngân sách hoặc hết lượt tính là thất bại. Lỗi kết nối hay xác thực được loại khỏi mẫu. **Phiên mới** xóa thống kê.
+5. Điểm giữ thông tin kiểm tra ba trường trong kết luận của Main bằng đối chiếu văn bản với đáp án bài mẫu (`FILE=calculator.py`, `BUG=-`, `PASS=4`). Sai định dạng có thể mất điểm. Điểm này đo khả năng báo cáo lại ba dữ kiện, không đánh giá toàn bộ chất lượng câu trả lời. Hạ ngân sách để quan sát ảnh hưởng của compaction.
+
 ## Cách hoạt động và giới hạn
 
 - React, Tailwind và Recharts hiển thị trạng thái qua WebSocket từ FastAPI. Mỗi kết nối có lịch sử và bản sao file riêng trong RAM. Tải lại trang hoặc tạo phiên mới sẽ khôi phục mẫu có lỗi. Bộ nhớ SQLite trong `data/` được truy xuất theo ID lưu ở trình duyệt trên cùng địa chỉ. Xóa ghi nhớ không xóa nội dung đã có trong hội thoại hiện tại.
