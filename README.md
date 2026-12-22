@@ -1,52 +1,56 @@
-# AI Agent Harness Playground
+# Context Lab · Lỗi đăng nhập
 
-Mini coding agent dùng OpenAI để sửa lỗi phép cộng trong dự án Python mẫu. Dashboard hiển thị từng lần gọi tool, nội dung context, bộ nhớ và biểu đồ so sánh token trước và sau xử lý.
+Demo tương tác cho bài [Context Management](https://docs.google.com/document/d/1xndp2p75WZqrW5yYKPFSFUQgrhG_PiOs-qdQvvnOSNM/edit?tab=t.0#heading=h.f9xi7cehvka). Tình huống xuyên suốt là mã truy cập hết hạn khiến API trả 500. Một bản sửa chỉ đạt khi trả 401, giữ tên và kiểu của hai trường phản hồi, đồng thời cho phép mã hợp lệ đăng nhập.
 
-## Chạy trên Windows với VS Code
+## Chạy trên Windows
 
-Cài Python 3.12 và Node.js 22 có npm. Mở thư mục repo trong VS Code, chọn Terminal → New Terminal (PowerShell). Chạy lần đầu từ thư mục gốc.
+Dùng Python 3.12 và Node.js 22. Mở PowerShell ở thư mục gốc. Cài đặt lần đầu bằng các lệnh sau.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 npm.cmd ci
 npm.cmd run build
-Copy-Item .env.example .env
 ```
 
-Mở `.env`, điền `OPENAI_API_KEY` và lưu. Mặc định dùng `gpt-4.1-mini`. Nếu đổi `MODEL`, chọn model OpenAI hỗ trợ Chat Completions và tool calling. Đừng đưa key vào chat hoặc commit. Lượt gọi API có thể phát sinh chi phí.
+Khởi động mỗi lần bằng lệnh sau rồi mở [Context Lab](http://127.0.0.1:8000). Ctrl+C để dừng. Khi thay đổi giao diện cần chạy lại lệnh build.
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Mở [dashboard](http://127.0.0.1:8000), chọn tác vụ rồi nhấn Enter. Lần sau chỉ cần chạy lệnh uvicorn. Sau khi sửa UI, chạy lại build và tải lại trang. Sau khi đổi .env, khởi động lại server bằng Ctrl+C và lệnh trên.
+Chế độ **Cục bộ** không cần API key. Không có request tới OpenAI khi mở trang. Nút **Đặt lại** bắt đầu từ đầu. Bản này thay demo phép cộng và chat cũ. Không đọc bộ nhớ SQLite từ bản trước.
 
-## Kịch bản thuyết trình
+## Kịch bản trình bày trong 5 phút
 
-1. **Agent Loop** — Chọn “Tìm và sửa lỗi”. Mở “Xem context gửi đi” để chỉ ra quy tắc AGENTS.md và schema tool. Theo dõi agent gọi list_files, read_file, run_tests, write_file rồi run_tests. Mở từng dòng tool để xem đối số và kết quả. Đối chiếu phép trừ ban đầu với mã mới và bốn dòng PASS. Thứ tự thực tế do model quyết định.
-2. **Context Management** — Nhấn “Phiên mới”, đặt giới hạn 1.000 token, chọn “Pruning + Compaction” và gửi “Thử nén context”. Nếu chưa có lần nén, yêu cầu đọc lại từng file và chạy test. Mở dòng giảm token để so sánh ba giá trị. Hỏi “Ban đầu tôi yêu cầu gì? Bạn đã sửa file nào?”. Nếu vượt ngân sách, tăng lên 1.500 hoặc 2.000 rồi gửi “Tiếp tục”.
-3. **So sánh** — Tạo phiên mới cho mỗi chế độ, giữ cùng model, bộ nhớ, ngân sách và câu hỏi. Ghi số token API, thời gian, số lần gọi, kết quả test và khả năng nhớ yêu cầu đầu tiên trước khi đổi phiên. Lặp lại để thấy biến động giữa các lần chạy. Chế độ không xử lý có thể dừng sớm khi đầy context.
-4. **Memory** — Gửi “Ghi nhớ qua phiên”, đợi thông tin xuất hiện ở cột trái. Tạo phiên mới rồi hỏi “Dự án dùng công nghệ gì và quy tắc đặt tên nào?”. Xóa ghi nhớ bằng biểu tượng thùng rác và tạo phiên mới để đối chứng.
+1. **Ngân sách** — Từ 128.000 trừ 8.000 cho đầu ra và 16.000 dự phòng, còn 104.000 token đầu vào. Kéo thanh để minh họa rồi nhấn Đặt lại. Chỉ ra dấu đỏ ở điều kiện HTTP 401 và hai dấu xanh còn lại.
+2. **Chọn & ghép** — Tìm `login` và `checkExpiry`. Chọn `auth.py`, lần theo import đến `errors.py`, rồi thêm `checks.py`. Mở từng tệp và “Xem đầu vào đã ghép”. Dấu AST chỉ nhánh trả 500. Hệ thống lập chỉ mục 6 tệp mẫu và chỉ ghép mã được chọn. Xếp hạng dựa vào từ khóa, nhóm từ đồng nghĩa, định nghĩa hàm, phụ thuộc và trọng số cho mã lỗi cùng bài test. Nếu cần minh họa tìm theo nghĩa bằng vector thật, xem mục OpenAI.
+3. **Nén lịch sử** — Nạp 4.000 dòng log, chọn “Toàn bộ lịch sử” để xem đầu vào vượt giới hạn. Chuyển qua Sliding Window, Observation Masking, tóm tắt JSON và kết hợp. Với cách kết hợp, bật “Thử bỏ sót…” và so sánh JSON nháp với Working Context sau xử lý. Điều kiện đăng nhập hợp lệ được khôi phục từ Control. Đọc lại 3 dòng cuối để chứng minh log gốc vẫn còn. Giảm còn 60 dòng để thử nén thủ công hoặc trước khi chạy Worker.
+4. **Sửa & kiểm thử** — Lần lượt thử đổi tên trường, trả 401 cho mọi mã và chỉ sửa nhánh hết hạn. Kết quả mong đợi là 2/3, 2/3 và 3/3. Mở phản hồi JSON để giải thích trường hợp sai. Tắt quyền sửa rồi chạy lại. Backend từ chối thao tác ngay cả khi bản tóm tắt không nhắc tới quyền. Bật lại quyền trước khi tiếp tục.
+5. **Đánh giá** — Quay về bước 3 và nạp 4.000 dòng. Bước 5 so sánh năm cách trên cùng mã và ngân sách. Chế độ cục bộ luôn thử cùng bản sửa đúng. Với cửa sổ mặc định, toàn bộ lịch sử vượt ngân sách và bốn phương án còn lại vừa. Kết quả chỉ phản ánh dữ liệu mẫu và phép ước tính.
 
-## Demo Dual Context trong 2 phút
+## Hai cách tách context
 
-1. Mở **Dual Context** trên thanh đầu trang. Giữ giới hạn 4.000 token và chọn **Chạy so sánh**. Mỗi lần nhấn sẽ chạy hai lượt OpenAI liên tiếp, có tính phí theo usage. Cả hai dùng cùng model, bài sửa lỗi phép cộng và bản sao mới của dự án. Bản nháp và bộ nhớ của hội thoại riêng được giữ nguyên.
-2. Mở **Main Context** bên Single. Main tự gọi tool nên thấy mã nguồn, log lỗi và kết quả kiểm thử. Ở Dual, Main lập kế hoạch rồi giao cho Worker có lịch sử riêng. Mở **Worker Context** để xem các tool và đối chiếu với **Main Context**. Chỉ báo cáo văn bản của Worker (tối đa 700 ký tự) được chuyển về Main, không chuyển chuỗi gọi tool.
-3. So sánh context Main lớn nhất (ước tính đầu vào sau xử lý, gồm schema tool) với tổng token API thực tế (đầu vào và đầu ra của mọi lượt gọi). Main có thể cần ít chỗ hơn nhưng tổng token vẫn tăng do Worker và bước tổng hợp. Không suy ra chi phí từ kích thước context.
-4. Chạy lại vài lần. Tỷ lệ hoàn thành tính theo từng chế độ, chiến lược và giới hạn kể từ khi mở phiên. Một lần hoàn thành cần sửa file và chạy đạt cả bốn test sau sửa. Dừng do hết ngân sách hoặc hết lượt tính là thất bại. Lỗi kết nối hay xác thực được loại khỏi mẫu. **Phiên mới** xóa thống kê.
-5. Điểm giữ thông tin kiểm tra ba trường trong kết luận của Main bằng đối chiếu văn bản với đáp án bài mẫu (`FILE=calculator.py`, `BUG=-`, `PASS=4`). Sai định dạng có thể mất điểm. Điểm này đo khả năng báo cáo lại ba dữ kiện, không đánh giá toàn bộ chất lượng câu trả lời. Hạ ngân sách để quan sát ảnh hưởng của compaction.
+- **Control–Working** luôn bật. Chỉ dẫn và ba điều kiện nằm trong Control. Working chứa mã đã chọn, lịch sử lệnh, log và bằng chứng kiểm thử ban đầu. Quyền sửa là công tắc mô phỏng của phiên, do backend kiểm tra riêng, không phải cơ chế phân quyền người dùng.
+- **Main–Worker** thử riêng tại bước 4. Dùng 60 dòng log và so sánh hai lượt tắt/bật. Worker đọc log gốc trong cửa sổ riêng. Main nhận báo cáo thay cho lịch sử và mã thô. Nếu log không vừa cửa sổ Worker, giảm số dòng. Cục bộ trích xuất theo quy tắc. OpenAI dùng hai lượt gọi độc lập và cộng usage. Ghi lại số liệu trước khi đổi cấu hình.
 
-## Cách hoạt động và giới hạn
+## Tùy chọn OpenAI
 
-- React, Tailwind và Recharts hiển thị trạng thái qua WebSocket từ FastAPI. Mỗi kết nối có lịch sử và bản sao file riêng trong RAM. Tải lại trang hoặc tạo phiên mới sẽ khôi phục mẫu có lỗi. Bộ nhớ SQLite trong `data/` được truy xuất theo ID lưu ở trình duyệt trên cùng địa chỉ. Xóa ghi nhớ không xóa nội dung đã có trong hội thoại hiện tại.
-- Agent chỉ nhận nội dung file qua tool khi cần, ngoại trừ AGENTS.md luôn có trong system prompt. Lời nhắn, ghi nhớ và dữ liệu tool trong context được gửi tới OpenAI. Chỉ dùng cục bộ, tránh nhập dữ liệu nhạy cảm.
-- Ngân sách mặc định 4.000 token là giới hạn đầu vào của bản demo. Ước tính bằng số byte UTF-8 của JSON chia ba, gồm cả schema tool. Ở mức 80%, pruning rút gọn các kết quả tool cũ. Nếu vẫn vượt ngưỡng, compaction tạo lược sử bằng quy tắc, giữ phần đầu yêu cầu gốc, tác vụ hiện tại, file đã sửa, trạng thái test và lượt gần nhất. Một số chi tiết có thể mất. Biểu đồ ghi từng lần chuẩn bị context. Token API là tổng usage đầu vào và đầu ra do OpenAI trả về. Tối đa 14 lượt gọi mỗi yêu cầu.
-- Chỉ cho phép sửa hàm add trong bản sao calculator.py. Bộ kiểm thử đối chiếu cây cú pháp với hai phép toán được phép, sau đó chạy toán tử tương ứng trên bốn ca cố định. Không thực thi mã tùy ý, không ghi đè file trong repo.
+Nếu chưa có `.env`, sao chép `.env.example` thành `.env`. Đặt `OPENAI_API_KEY` và `MODEL` hỗ trợ Chat Completions với JSON, khởi động lại rồi chọn OpenAI trên thanh đầu trang. Đừng commit khóa. Chỉ chạy trên localhost.
 
-## Kiểm thử không cần API key
+- Bước 2 có nút xếp hạng bằng `text-embedding-3-small`. Truy vấn và sáu tệp mẫu được gửi tới API. Điểm cosine bổ sung vào điểm tìm kiếm cục bộ. Token embedding được báo riêng.
+- Bước 4 gửi context đã ghép cùng danh sách bản sửa. Model chọn một bản sửa cho trước. Backend kiểm thử hành vi bằng các hàm Python trên trạng thái giả lập, không thực thi mã model sinh ra, không dùng token xác thực thật và không ghi đè mã nguồn.
+- Bước 5 chạy 1 hoặc 5 lượt mỗi phương án, tối đa 25 lượt gọi tính phí. Có thể dừng sau lượt đang chạy. Điền đơn giá đầu vào và đầu ra theo USD trên một triệu token để ước tính chi phí tổng chia số lần thành công. Bảng không tính ưu đãi cache. Mở từng dòng để xem sự khác biệt giữa các lần chạy. Lưu số liệu trước khi rời bước 5.
 
-Sau khi cài và build, chạy các lệnh sau. Bài kiểm tra giao diện dùng Edge trên Windows và cổng 8765.
+## Phạm vi đo
+
+Cửa sổ, dự phòng và ngưỡng 80% là cấu hình minh họa. Dung lượng ước tính bằng byte UTF-8 của JSON chia ba và làm tròn lên. Lượt gọi thật còn có chỉ dẫn chọn bản sửa. Token API lấy từ usage. Thời gian đo phía server. Lịch sử đầu vào và log lặp được tạo cho bài mẫu. Tóm tắt theo quy tắc và thao tác đọc lại dùng dữ liệu trong RAM.
+
+Bước 5 chủ động xử lý lịch sử để so sánh ngay cả khi chưa đạt ngưỡng. Mỗi lượt bắt đầu từ cùng lỗi. Điểm bỏ sót đếm số điều kiện không đạt khi kiểm thử. Demo chỉ bao gồm một nhiệm vụ trong kế hoạch nghiên cứu 10 nhiệm vụ × 5 cách × 5 lần. Không suy rộng kết quả thành benchmark 250 lượt hoặc số liệu của Claude Code và OpenCode.
+
+## Kiểm thử
+
+Sau khi build, chạy các lệnh sau. Bài kiểm tra Edge cần cổng 8765 trống. Không cần khóa API.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v

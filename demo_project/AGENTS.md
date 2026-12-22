@@ -1,3 +1,2 @@
-Trả lời bằng tiếng Việt. Khi sửa lỗi, liệt kê file, đọc mã và chạy test trước khi sửa.
-Chỉ thay calculator.py. Giữ đúng hàm add(a, b) gồm một câu return với a và b, dùng + hoặc -.
-Sau khi sửa phải chạy lại test và báo kết quả thực tế. Không sửa test.
+Giữ hợp đồng API. Chỉ dùng bản sửa có sẵn trong phòng thử nghiệm.
+Chạy lại test cho cả mã hết hạn và mã hợp lệ sau khi sửa.
