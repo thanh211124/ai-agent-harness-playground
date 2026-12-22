@@ -1,0 +1,19 @@
+{
+  "name": "agent-playground",
+  "private": true,
+  "scripts": {
+    "build": "esbuild ui/main.jsx --bundle --minify --outfile=dist/app.js && tailwindcss -i ui/style.css -o dist/style.css --content ./ui/main.jsx --minify"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "recharts": "^3.1.0",
+    "react-is": "^19.1.0",
+    "lucide-react": "^0.525.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.8",
+    "tailwindcss": "^3.4.17",
+    "playwright-core": "^1.52.0"
+  }
+}
